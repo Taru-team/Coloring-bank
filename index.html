@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Coloring Book Idea Bank</title>
+<style>
+  :root{
+    --paper:#f7f3ea;
+    --paper-line:#e3dcc9;
+    --ink:#233b4d;
+    --ink-soft:#5b6b74;
+    --accent:#c1543a;
+    --accent-soft:#e7cfc4;
+    --highlight:#f2c94c;
+    --card:#ffffff;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      repeating-linear-gradient(var(--paper-line) 0 1px, transparent 1px 32px),
+      var(--paper);
+    font-family: 'Trebuchet MS', 'Segoe UI', sans-serif;
+    color:var(--ink);
+    padding:24px 16px 80px;
+  }
+  header{
+    max-width:960px;
+    margin:0 auto 24px;
+    text-align:center;
+  }
+  h1{
+    font-family:'Georgia', serif;
+    font-size:2.1rem;
+    margin:0 0 6px;
+    letter-spacing:0.5px;
+  }
+  h1 span{ color:var(--accent); }
+  p.sub{
+    color:var(--ink-soft);
+    margin:0 0 18px;
+    font-size:0.95rem;
+  }
+  #search{
+    width:100%;
+    max-width:420px;
+    padding:10px 14px;
+    border:2px solid var(--ink);
+    border-radius:999px;
+    font-size:0.95rem;
+    outline:none;
+    background:var(--card);
+  }
+  #search:focus{ border-color:var(--accent); }
+  #stats{
+    max-width:960px;
+    margin:0 auto 16px;
+    font-size:0.85rem;
+    color:var(--ink-soft);
+    text-align:center;
+  }
+  main{ max-width:960px; margin:0 auto; }
+  details.cat{
+    background:var(--card);
+    border:2px solid var(--ink);
+    border-radius:14px;
+    margin-bottom:14px;
+    overflow:hidden;
+  }
+  details.cat[open] summary{ border-bottom:2px solid var(--ink); }
+  summary{
+    cursor:pointer;
+    list-style:none;
+    padding:14px 18px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    font-weight:bold;
+    font-size:1.05rem;
+    background:linear-gradient(180deg, #fff, #faf6ee);
+  }
+  summary::-webkit-details-marker{ display:none; }
+  summary .arrow{ transition:transform 0.2s; color:var(--accent); font-size:1rem;}
+  details[open] summary .arrow{ transform:rotate(90deg); }
+  summary .count{
+    font-weight:normal;
+    color:var(--ink-soft);
+    font-size:0.85rem;
+    background:var(--accent-soft);
+    padding:2px 10px;
+    border-radius:999px;
+    margin-left:10px;
+  }
+  .items{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(210px,1fr));
+    gap:8px;
+    padding:14px 18px 18px;
+  }
+  .item{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    padding:8px 10px;
+    border:1px solid var(--paper-line);
+    border-radius:8px;
+    background:#fffdf8;
+    font-size:0.88rem;
+  }
+  .item.hidden{ display:none; }
+  .item .num{ color:var(--ink-soft); font-size:0.75rem; width:22px; flex-shrink:0;}
+  .item .name{ flex:1; }
+  .copy-btn{
+    border:1px solid var(--ink);
+    background:var(--card);
+    border-radius:6px;
+    padding:4px 8px;
+    cursor:pointer;
+    font-size:0.75rem;
+    color:var(--ink);
+    flex-shrink:0;
+    transition:background 0.15s, color 0.15s;
+  }
+  .copy-btn:hover{ background:var(--ink); color:#fff; }
+  .copy-btn.copied{
+    background:var(--highlight);
+    border-color:var(--highlight);
+    color:var(--ink);
+  }
+  #toast{
+    position:fixed;
+    bottom:20px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:var(--ink);
+    color:#fff;
+    padding:10px 20px;
+    border-radius:999px;
+    font-size:0.85rem;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity 0.2s, transform 0.2s;
+  }
+  #toast.show{ opacity:1; transform:translateX(-50%) translateY(0); }
+  .copy-all{
+    border:1px solid var(--accent);
+    color:var(--accent);
+    background:#fff;
+    border-radius:6px;
+    padding:4px 10px;
+    font-size:0.75rem;
+    cursor:pointer;
+    margin-right:10px;
+  }
+  .copy-all:hover{ background:var(--accent); color:#fff; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Coloring Book <span>Idea Bank</span></h1>
+  <p class="sub">20 categories &middot; 50 items each &middot; tap the copy icon on any item</p>
+  <input id="search" type="text" placeholder="Search all 1000 ideas...">
+</header>
+<div id="stats"></div>
+<main id="main"></main>
+<div id="toast">Copied!</div>
+
+<script>
+const DATA = {
+"Zoo & Wild Animals": ["Lion","Lion cub","Tiger","Tiger cub","Elephant","Baby elephant","Giraffe","Zebra","Hippopotamus","Rhino","Gorilla","Baby gorilla","Chimpanzee","Orangutan","Kangaroo","Baby kangaroo (joey)","Koala","Panda","Baby panda","Red panda","Meerkat","Wolf","Fox","Cheetah","Leopard","Jaguar","Bear","Grizzly bear","Polar bear","Camel","Ostrich","Flamingo","Peacock","Crocodile","Alligator","Hyena","Warthog","Wildebeest","Antelope","Gazelle","Buffalo","Sloth","Tapir","Anteater","Armadillo","Porcupine","Otter","Beaver","Raccoon","Skunk"],
+"Under the Sea": ["Dolphin","Baby dolphin","Whale","Blue whale","Orca","Shark","Baby shark","Octopus","Squid","Jellyfish","Seahorse","Starfish","Crab","Hermit crab","Lobster","Shrimp","Clownfish","Angelfish","Pufferfish","Stingray","Manta ray","Sea turtle","Baby sea turtle","Sea otter","Seal","Sea lion","Walrus","Coral reef","Sea anemone","Seahorse pair","Eel","Swordfish","Tuna","Clam","Oyster with pearl","Sea urchin","Nautilus","Manatee","Narwhal","Mermaid","Sunken pirate ship","Sunken treasure chest","Seaweed","Kelp forest","Tide pool","Lighthouse by the sea","Fisherman's boat","Whale tail","Bubble stream","Ocean wave"],
+"Dinosaurs": ["Tyrannosaurus rex","Triceratops","Stegosaurus","Brontosaurus","Velociraptor","Pterodactyl","Brachiosaurus","Ankylosaurus","Spinosaurus","Diplodocus","Parasaurolophus","Iguanodon","Allosaurus","Baby dinosaur hatching","Dinosaur egg nest","Dinosaur footprint","Dino skeleton","Volcano scene","Dino in the jungle","Dino by the river","Pack of raptors","Dino family","Long-necked dino eating leaves","Dino roaring","Dino swimming","Plesiosaurus","Mosasaurus","Archaeopteryx","Compsognathus","Dilophosaurus","Carnotaurus","Therizinosaurus","Pachycephalosaurus","Styracosaurus","Dino cave","Fossil dig site","Dino footprint trail","Dino and the moon","Baby triceratops","Baby T-rex","Dino stomping","Dino herd migrating","Prehistoric forest","Dino nest with eggs","Amber with insect","Cavemen and dinosaur","Dino silhouette at sunset","Two dinos playing","Dino sleeping","Friendly cartoon dino"],
+"Space & Astronauts": ["Astronaut","Astronaut floating","Rocket ship","Rocket launching","Space shuttle","Planet Earth","Moon","Sun","Saturn with rings","Mars","Jupiter","Mercury","Venus","Neptune","Uranus","Pluto","Comet","Shooting star","Constellation","Alien","Friendly alien","UFO","Space station","Satellite","Astronaut on the moon","Moon rover","Telescope","Galaxy","Milky Way","Black hole","Star cluster","Space helmet","Space suit","Astronaut planting flag","Astronaut with tether","Space dog","Space cat","Robot astronaut","Meteor shower","Solar system diagram","Spaceship interior","Alien planet landscape","Moon base","Space explorer walking","Rocket countdown","Astronaut waving","Cosmonaut","Space capsule","Nebula","Asteroid belt"],
+"Forest & Woodland": ["Deer","Baby deer (fawn)","Owl","Baby owl","Squirrel","Baby squirrel","Rabbit","Fox","Baby fox","Hedgehog","Raccoon","Badger","Chipmunk","Mouse","Woodpecker","Bluebird","Cardinal","Robin","Bear cub","Wolf pup","Moose","Elk","Skunk","Porcupine","Bat","Toad","Frog on a log","Turtle in the pond","Butterfly on a branch","Mushroom house","Tree stump","Old oak tree","Pinecone","Acorn","Forest stream","Wooden bridge","Campfire in the woods","Log cabin","Beaver dam","Fireflies at dusk","Forest fairy","Woodland gnome","Treehouse","Nest with eggs","Deer family","Fox den","Rabbit burrow","Owl in a tree hollow","Forest path","Autumn leaves falling"],
+"Bugs & Insects": ["Ladybug","Butterfly","Caterpillar","Bee","Bumblebee","Ant","Ant hill","Grasshopper","Cricket","Dragonfly","Firefly","Beetle","Stag beetle","Praying mantis","Spider","Spider web","Snail","Centipede","Moth","Cicada","Wasp","Hornet","Termite","Aphid","Mosquito","Ant carrying a leaf","Bee on a flower","Butterfly emerging from cocoon","Caterpillar on a leaf","Roly poly (pillbug)","Walking stick insect","Dung beetle","Flea","Silverfish","Weevil","Cockroach","Gnat","Housefly","Water strider","Glow worm","Queen bee","Beehive cross-section","Anthill cross-section","Bug picnic scene","Bug family","Insect on a mushroom","Rainbow of butterflies","Bug band (musical bugs)","Bug parade","Snail race"],
+"Birds": ["Robin","Bluebird","Cardinal","Sparrow","Blue jay","Hummingbird","Owl","Eagle","Hawk","Falcon","Parrot","Macaw","Toucan","Flamingo","Peacock","Swan","Duck","Goose","Pelican","Seagull","Penguin","Baby penguin","Ostrich","Emu","Woodpecker","Crow","Raven","Dove","Pigeon","Kingfisher","Stork","Crane","Heron","Kiwi bird","Puffin","Cockatoo","Canary","Finch","Wren","Chickadee","Bird nest with eggs","Bird feeder","Birdhouse","Bird bath","Flock of birds flying","Mother bird feeding chicks","Bird on a branch","Bird taking flight","Nesting doves","Bird migration scene"],
+"Arctic & Polar": ["Polar bear","Baby polar bear","Penguin","Baby penguin","Arctic fox","Seal","Baby seal","Walrus","Orca (killer whale)","Narwhal","Snowy owl","Reindeer","Baby reindeer","Arctic hare","Arctic wolf","Musk ox","Snow leopard","Puffin","Beluga whale","Caribou","Snowman","Igloo","Ice fishing scene","Northern lights","Sled dogs","Dog sled","Ice fortress","Glacier","Iceberg","Snowflake","Arctic tern","Lemming","Snow bunting","Polar bear family","Penguin colony","Ice-skating penguin","Arctic explorer","Frozen lake","Snowy mountain","Ice cave","Snow-covered pine tree","Aurora borealis sky","Icicles","Ice sculpture","Arctic tundra","Sled ride","Snowball fight","Frosty window","Snow globe scene","Winter scarf on a snowman"],
+"Pets": ["Dog","Puppy","Cat","Kitten","Rabbit","Hamster","Guinea pig","Goldfish","Parrot","Parakeet","Turtle","Tortoise","Pet lizard/gecko","Hedgehog pet","Ferret","Chinchilla","Pet mouse","Pet rat","Dog in a bed","Cat sleeping","Puppy playing with a ball","Kitten with yarn","Dog fetching a stick","Cat chasing a toy mouse","Dog in a bandana","Cat with a bow","Fish tank","Bird cage","Dog leash and collar","Pet food bowl","Dog house","Cat tree","Puppy and kitten together","Dog bath time","Cat grooming itself","Rabbit eating a carrot","Hamster in a wheel","Guinea pig eating lettuce","Dog wagging its tail","Cat stretching","Puppy eyes","Dog with a bone","Cat in a box","Bird on a perch","Turtle in a tank","Pet parade","Vet visit scene","Dog on a leash walk","Cat on a windowsill","Pet adoption scene"],
+"Vehicles & Transportation": ["Car","Race car","Police car","Fire truck","Ambulance","School bus","City bus","Taxi","Pickup truck","Dump truck","Garbage truck","Delivery van","Motorcycle","Bicycle","Tricycle","Scooter","Skateboard","Train","Steam engine train","Subway train","Airplane","Helicopter","Hot air balloon","Rocket","Boat","Sailboat","Cruise ship","Submarine","Canoe","Kayak","Ferry","Tugboat","Bulldozer","Crane truck","Cement mixer","Tow truck","Camper van / RV","Golf cart","Monster truck","Go-kart","Convertible car","Limousine","Ice cream truck","Moving truck","Toy tank","Traffic light","Road with signs","Bridge","Gas station","Parking garage"],
+"Community Helpers": ["Firefighter","Fire truck with firefighter","Police officer","Police car","Doctor","Nurse","Dentist","Veterinarian","Teacher","School principal","Mail carrier","Mail truck","Chef","Baker","Farmer","Construction worker","Crane operator","Librarian","Bus driver","Pilot","Flight attendant","Astronaut","Scientist","Garbage collector","Plumber","Electrician","Carpenter","Painter","Mechanic","Lifeguard","Park ranger","Zookeeper","Vet with a puppy","Dentist checking teeth","Doctor with a stethoscope","Firefighter rescuing a cat","Crossing guard","Judge","Farmer feeding animals","Grocery store cashier","Barber / hairdresser","Photographer","Musician","Artist painting","Coach","Referee","Security guard","Tailor","Florist","Waiter/waitress"],
+"Dragons & Fantasy": ["Friendly dragon","Baby dragon","Fire-breathing dragon","Dragon egg","Dragon hatching","Flying dragon","Sleeping dragon","Dragon guarding treasure","Unicorn","Baby unicorn","Pegasus","Phoenix","Griffin","Centaur","Fairy","Fairy with wings","Elf","Gnome","Troll","Goblin","Wizard","Witch","Mermaid","Merman","Sea serpent","Kraken","Yeti","Bigfoot","Friendly werewolf","Friendly cartoon vampire","Friendly ghost","Genie","Magic lamp","Dwarf","Friendly ogre","Sprite","Nymph","Dragon's castle","Wizard's tower","Magic wand","Spellbook","Crystal ball","Potion bottle","Enchanted forest","Fairy ring of mushrooms","Dragon knight","Talking animal creature","Baby griffin","Cloud dragon","Ice dragon"],
+"Fairy Tales": ["Castle","Princess","Prince","King","Queen","Knight","Knight on horseback","Fairy godmother","Glass slipper","Pumpkin carriage","Frog prince","Beanstalk","Giant","Three little pigs","Big bad wolf","Little Red Riding Hood's basket","Gingerbread house","Gingerbread man","Sleeping princess in a tower","Magic mirror","Golden goose","Enchanted rose","Treasure chest","Magic carpet","Genie's lamp","Wicked witch's cottage","Fairy tale forest","Drawbridge","Royal crown","Royal throne","Wishing well","Magic beans","Talking mirror","Storybook","Fairy tale cottage","Wolf in disguise","Three bears' house","Porridge bowls","Golden egg","Spinning wheel","Tower with a window","Royal ball scene","Glass castle","Enchanted garden","Fairy tale bridge","Toadstool cottage","Magic key","Royal carriage","Glass shoe on a cushion","Storybook page border"],
+"Robots": ["Friendly robot","Robot waving","Robot dog","Robot cat","Tiny robot","Giant robot","Robot with wheels","Robot arm","Space robot","Robot chef","Robot helper","Robot builder","Robot with antenna","Toy robot","Robot family","Robot playing","Robot dancing","Robot vacuum","Robot cleaning on wheels","Flying robot/drone","Robot factory","Robot control panel","Robot head","Transformer-style robot","Robot with a heart","Robot reading a book","Robot painting","Robot gardener","Robot musician","Robot playing soccer","Robot astronaut","Robot teacher","Robot doctor","Robot pet","Baby robot","Robot with gears","Robot circuit board","Robot toolbox","Robot recharging station","Robot battery","Robot face close-up","Robot walking","Robot waving hello","Two robots shaking hands","Robot on a skateboard","Robot with balloons","Robot birthday party","Robot spaceship","Robot city","Robot garden helper"],
+"Holidays": ["Christmas tree","Santa Claus","Reindeer with sleigh","Snowman","Christmas stocking","Christmas gift box","Candy cane","Gingerbread man","Christmas wreath","Halloween pumpkin","Jack-o-lantern","Friendly ghost","Witch on a broomstick","Black cat","Halloween bat","Haunted house","Trick-or-treat bag","Easter egg","Easter bunny","Basket of eggs","Spring flowers","Thanksgiving turkey","Cornucopia","Pilgrim hat","Autumn leaves","Fireworks (New Year)","New Year's clock","Birthday cake","Birthday balloons","Birthday present","Valentine heart","Cupid","Love letter","Valentine's Day card","Fourth of July flag","Firework display","Easter chick","Easter lily","Hanukkah menorah","Dreidel","Diwali lamp (diya)","Chinese New Year lantern","Dragon dance","Mother's Day flowers","Father's Day tie","St. Patrick's Day shamrock","Leprechaun","Pot of gold","Mardi Gras mask","Graduation cap"],
+"Camping & Outdoors": ["Tent","Campfire","Marshmallow roasting","Sleeping bag","Backpack","Camping lantern","Compass","Map","Hiking boots","Walking stick","Canoe on a lake","Fishing rod","Fish caught","Campsite scene","Picnic table","Picnic basket","Binoculars","Bird watching","Mountain","Mountain trail","Waterfall","River","Lake","Forest camp","Trail sign","Cabin in the woods","S'mores","Camp chair","Cooler","Water bottle","Flashlight","Stargazing at camp","Camp stove","Camping mug","Sleeping under the stars","Hammock","Rope and knots","Camp trailer","RV camping","Bonfire circle","Nature trail marker","Wildflower field","Camping with a dog","Camp songs around fire","Rain jacket","Camping tools","Multi-tool knife","Camp cooking pot","Trail mix bag","Scout badge"],
+"Circus": ["Circus tent","Ringmaster","Clown","Clown juggling","Trapeze artist","Tightrope walker","Circus elephant","Circus lion","Lion tamer","Circus horse","Performing seal","Circus dog jumping through a hoop","Strongman","Acrobat","Human cannonball","Circus wagon","Popcorn box","Cotton candy","Balloon animal","Circus ticket booth","Big top tent stripes","Circus band","Circus drum","Unicycle","Juggling pins","Circus poster","Fire eater","Sword swallower","Circus stage lights","Clown car","Clown with balloons","Circus ring","Circus banner","Ringleader's whip","Circus horse rider","Circus monkey","Circus bear on a ball","Circus star performer","Confetti","Circus tickets","Circus parade","Magician","Magic hat with rabbit","Magic wand","Circus crowd","Circus audience seats","Spotlight","Circus flags","Trapeze swing","Circus stilts walker"],
+"Flowers": ["Rose","Tulip","Daisy","Sunflower","Lily","Daffodil","Orchid","Lotus","Peony","Marigold","Carnation","Hyacinth","Iris","Poppy","Violet","Lavender","Hibiscus","Chrysanthemum","Dahlia","Bluebell","Buttercup","Snowdrop","Cherry blossom","Magnolia","Camellia","Petunia","Zinnia","Cosmos flower","Morning glory","Wildflower bouquet","Flower bud","Flower in a vase","Bouquet of roses","Flower crown","Flower garden bed","Flower basket","Flower pot","Blooming cactus flower","Water lily flower","Jasmine","Forget-me-not","Aster","Gerbera daisy","Anemone flower","Freesia","Ranunculus","Sweet pea","Flower field","Pressed flower","Bee on a flower"],
+"Plants": ["Potted plant","Cactus","Succulent","Fern","Bamboo","Palm tree","Oak tree","Pine tree","Maple tree","Bonsai tree","Climbing vine","Ivy","Seedling sprouting","Sprout in soil","Tree with roots visible","Mushroom","Toadstool","Moss on a rock","Water lily pad","Venus flytrap","Fiddle leaf fig","Money plant","Spider plant","Aloe vera","Basil in a pot","Mint in a pot","Grass tuft","Wheat stalk","Clover leaf","Four-leaf clover","Weeping willow tree","Tree stump with rings","Tomato vine","Bean plant sprout","Sunflower plant","Terrarium","Hanging plant basket","Leaf close-up","Tree with a swing","Autumn tree with falling leaves","Evergreen tree","Cherry tree","Bush / shrub","Flowering vine on a trellis","Root vegetables underground","Plant in a greenhouse","Watering a plant","Plant nursery","Seed packet","Tree canopy"],
+"Food Ingredients": ["Apple","Banana","Orange","Strawberry","Grapes","Watermelon","Pineapple","Cherry","Peach","Pear","Lemon","Carrot","Potato","Tomato","Broccoli","Corn on the cob","Pumpkin","Onion","Garlic","Bell pepper","Cucumber","Lettuce","Mushroom (food)","Egg","Milk carton","Cheese wedge","Bread loaf","Butter","Honey jar","Sugar cube","Salt shaker","Pepper shaker","Flour bag","Bowl of rice","Pasta noodles","Chicken drumstick","Fish (food)","Bacon strip","Avocado","Coconut","Mango","Kiwi fruit","Blueberries","Chili pepper","Bundle of herbs","Chocolate bar","Cookie","Cupcake","Ice cream cone","Honeycomb"]
+};
+
+const main = document.getElementById('main');
+const stats = document.getElementById('stats');
+let totalCount = 0;
+Object.values(DATA).forEach(arr => totalCount += arr.length);
+stats.textContent = `${Object.keys(DATA).length} categories · ${totalCount} total ideas`;
+
+function slug(s){ return s.toLowerCase().replace(/[^a-z0-9]+/g,'-'); }
+
+Object.entries(DATA).forEach(([cat, items]) => {
+  const details = document.createElement('details');
+  details.className = 'cat';
+  details.dataset.cat = slug(cat);
+
+  const summary = document.createElement('summary');
+  summary.innerHTML = `<span><span class="arrow">▶</span> ${cat}</span>
+    <span><button class="copy-all" data-cat="${slug(cat)}">Copy all 50</button><span class="count">${items.length} items</span></span>`;
+  details.appendChild(summary);
+
+  const grid = document.createElement('div');
+  grid.className = 'items';
+
+  items.forEach((name, i) => {
+    const row = document.createElement('div');
+    row.className = 'item';
+    row.dataset.name = name.toLowerCase();
+    row.innerHTML = `<span class="num">${i+1}.</span><span class="name">${name}</span><button class="copy-btn" data-text="${name.replace(/"/g,'&quot;')}">Copy</button>`;
+    grid.appendChild(row);
+  });
+
+  details.appendChild(grid);
+  main.appendChild(details);
+});
+
+const toast = document.getElementById('toast');
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=> toast.classList.remove('show'), 1400);
+}
+
+function copyText(text){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).catch(()=>fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+function fallbackCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+main.addEventListener('click', (e) => {
+  const btn = e.target.closest('.copy-btn');
+  if(btn){
+    e.preventDefault();
+    copyText(btn.dataset.text);
+    btn.textContent = '✓';
+    btn.classList.add('copied');
+    showToast(`Copied "${btn.dataset.text}"`);
+    setTimeout(()=>{ btn.textContent='Copy'; btn.classList.remove('copied'); }, 1000);
+    return;
+  }
+  const allBtn = e.target.closest('.copy-all');
+  if(allBtn){
+    e.preventDefault();
+    e.stopPropagation();
+    const cat = allBtn.dataset.cat;
+    const catKey = Object.keys(DATA).find(k => slug(k) === cat);
+    const list = DATA[catKey].join('\n');
+    copyText(list);
+    showToast(`Copied all ${DATA[catKey].length} items from "${catKey}"`);
+  }
+});
+
+const search = document.getElementById('search');
+search.addEventListener('input', () => {
+  const q = search.value.trim().toLowerCase();
+  document.querySelectorAll('details.cat').forEach(det => {
+    let visibleCount = 0;
+    det.querySelectorAll('.item').forEach(item => {
+      const match = !q || item.dataset.name.includes(q);
+      item.classList.toggle('hidden', !match);
+      if(match) visibleCount++;
+    });
+    det.style.display = visibleCount === 0 ? 'none' : '';
+    if(q && visibleCount > 0){ det.open = true; }
+    if(!q){ det.open = false; }
+  });
+});
+</script>
+</body>
+</html>
